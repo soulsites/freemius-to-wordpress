@@ -410,3 +410,25 @@
 .fsd-table__check {
 	width: 32px;
 }
+
+.fsd-wporg-readme {
+	width: 100%;
+	font-family: Menlo, Consolas, monospace;
+	font-size: 13px;
+	line-height: 1.5;
+	margin-bottom: 12px;
+}
+
+.fsd-wporg-output {
+	max-height: 260px;
+	overflow: auto;
+	white-space: pre-wrap;
+	font-size: 12px;
+	background: var(--fsd-surface-variant);
+	padding: 8px;
+	border-radius: var(--fsd-radius-sm);
+}
+
+.fsd-wporg-form .fsd-bulk {
+	flex-wrap: wrap;
+}

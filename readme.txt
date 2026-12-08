@@ -4,7 +4,7 @@ Tags: freemius, sales, dashboard, api
 Requires at least: 5.8
 Tested up to: 6.6
 Requires PHP: 7.4
-Stable tag: 1.12.0
+Stable tag: 1.13.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,6 +22,7 @@ Dieses Plugin verbindet deine WordPress-Website mit deinem Freemius-Verkäuferko
 * Elementor-Pro-Formularaktion „Brevo“ mit Double Opt-in.
 * Eine Affiliate-Partner-Übersicht mit Provisionssätzen und im Monat verdienter Provision.
 * Shortcode `[fsd_affiliate_signup]` für ein öffentliches Anmeldeformular für neue Affiliate-Partner.
+* Unterseite „wordpress.org“: Stand der kostenlosen Version im Plugin-Verzeichnis überwachen, neue Free-Versionen aus Freemius per SVN veröffentlichen, readme.txt bearbeiten sowie Banner, Icons und Screenshots verwalten (benötigt `svn` ≥ 1.10 und `proc_open` auf dem Server).
 
 Design: minimalistisch, angelehnt an Material Design 3 (M3).
 
@@ -64,6 +65,12 @@ Der Endpoint akzeptiert ausschließlich POST-Anfragen. Ein direkter Aufruf der W
 3. Neue Bewerbungen werden mit Status „Ausstehend“ bei Freemius angelegt und erscheinen unter „Freemius → Affiliates“ sowie im Freemius Developer-Dashboard zur Freigabe. Nach der Freigabe verschickt Freemius automatisch eine E-Mail mit dem Zugang zum Affiliate-Dashboard.
 
 == Changelog ==
+
+= 1.13.0 =
+* Neu: Unterseite „Freemius → wordpress.org“. Zeigt Version, „Tested up to“, aktive Installationen, Bewertung und Support-Threads aus der wordpress.org-API und vergleicht mit der neuesten Freemius-Version.
+* Neu: Die kostenlose Variante einer Freemius-Version wird per Klick nach trunk/ übertragen und als tags/<version> veröffentlicht. „Stable tag“ wird vorher geprüft.
+* Neu: readme.txt direkt im Admin bearbeiten (trunk + aktueller Stable-Tag, ohne neue Version) und Assets (Banner, Icons, Screenshots) hochladen oder löschen.
+* Sicherheit: Das SVN-Passwort wird verschlüsselt gespeichert und nur über stdin an svn übergeben. Die Arbeitskopie liegt in einem per .htaccess gesperrten Ordner unter uploads/.
 
 = 1.12.0 =
 * Neu: Unterseite „Freemius → Gutscheine“ mit Tabelle aller Freemius-Gutscheine (Code, Status, Rabatt, Einlösungen, Gültigkeit, Zielgruppe, Optionen). Gutscheine sind markierbar und per Massenaktion aktivierbar, deaktivierbar und löschbar.
