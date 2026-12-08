@@ -355,11 +355,12 @@ class FSD_Plugin {
 		// Zugangsdaten, wenn noch nicht auf "Speichern" geklickt wurde. Das
 		// Secret-Feld bleibt beim Neuladen leer (siehe render_secret_field()),
 		// daher hier derselbe Fallback auf den gespeicherten Wert wie beim Speichern.
-		$product_id = isset( $_POST['product_id'] ) ? sanitize_text_field( wp_unslash( $_POST['product_id'] ) ) : $settings['product_id'];
-		$public_key = isset( $_POST['public_key'] ) ? sanitize_text_field( wp_unslash( $_POST['public_key'] ) ) : $settings['public_key'];
-		$secret_key = ( isset( $_POST['secret_key'] ) && '' !== trim( wp_unslash( $_POST['secret_key'] ) ) )
-			? sanitize_text_field( wp_unslash( $_POST['secret_key'] ) )
-			: $settings['secret_key'];
+		// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Keys werden über sanitize_key_value() bereinigt.
+		$product_id = isset( $_POST['product_id'] ) ? preg_replace( '/\D/', '', wp_unslash( $_POST['product_id'] ) ) : $settings['product_id'];
+		$public_key = isset( $_POST['public_key'] ) ? FSD_Settings::sanitize_key_value( wp_unslash( $_POST['public_key'] ) ) : $settings['public_key'];
+		$secret_key = isset( $_POST['secret_key'] ) ? FSD_Settings::sanitize_key_value( wp_unslash( $_POST['secret_key'] ) ) : '';
+		$secret_key = '' !== $secret_key ? $secret_key : $settings['secret_key'];
+		// phpcs:enable
 
 		$api = new FSD_Api( $product_id, $public_key, $secret_key, $product_id );
 
@@ -370,7 +371,15 @@ class FSD_Plugin {
 		$product = $api->get_product();
 
 		if ( is_wp_error( $product ) ) {
-			wp_send_json_error( array( 'message' => $product->get_error_message() ) );
+			$message = $product->get_error_message();
+			if ( 401 === (int) ( $product->get_error_data()['status'] ?? 0 ) ) {
+				$message .= ' ' . sprintf(
+					/* translators: %s: Serverzeit UTC */
+					__( '– Prüfen: Produkt-Keys (nicht Developer-Keys) zur Produkt-ID? Secret Key neu eingetragen und gespeichert? Serverzeit korrekt (jetzt: %s UTC)?', 'freemius-dashboard' ),
+					gmdate( 'Y-m-d H:i:s' )
+				);
+			}
+			wp_send_json_error( array( 'message' => $message ) );
 		}
 
 		$title = isset( $product->title ) ? $product->title : ( isset( $product->slug ) ? $product->slug : $product_id );

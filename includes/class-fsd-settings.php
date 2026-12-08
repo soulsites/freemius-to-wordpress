@@ -247,26 +247,42 @@ class FSD_Settings {
 		return $settings;
 	}
 
+	/**
+	 * Bereinigt einen API-Key bzw. Secret, ohne Zeichen zu verändern.
+	 * sanitize_text_field() ist dafür ungeeignet: Freemius-Secrets enthalten
+	 * Sonderzeichen wie "<" oder "%ab", die es entfernt bzw. umschreibt – die
+	 * HMAC-Signatur passt dann nicht mehr ("Invalid Authorization header").
+	 * Entfernt werden nur Leer- und Steuerzeichen (typische Copy-&-Paste-Reste).
+	 */
+	public static function sanitize_key_value( $value ) {
+		return (string) preg_replace( '/[\x00-\x20\x7F]|\xC2\xA0|\xE2\x80[\x8B-\x8D]|\xEF\xBB\xBF/', '', (string) $value );
+	}
+
+	/** IDs bestehen nur aus Ziffern. */
+	private static function sanitize_id( $value ) {
+		return (string) preg_replace( '/\D/', '', (string) $value );
+	}
+
 	public function sanitize( $input ) {
 		$existing = self::get_settings();
 		$output   = self::defaults();
 
-		$output['dev_scope_id']   = isset( $input['dev_scope_id'] ) ? sanitize_text_field( $input['dev_scope_id'] ) : '';
-		$output['dev_public_key'] = isset( $input['dev_public_key'] ) ? sanitize_text_field( $input['dev_public_key'] ) : '';
-		$output['product_id']     = isset( $input['product_id'] ) ? sanitize_text_field( $input['product_id'] ) : '';
-		$output['public_key']     = isset( $input['public_key'] ) ? sanitize_text_field( $input['public_key'] ) : '';
-		$output['affiliate_terms_id'] = isset( $input['affiliate_terms_id'] ) ? sanitize_text_field( $input['affiliate_terms_id'] ) : '';
+		$output['dev_scope_id']       = isset( $input['dev_scope_id'] ) ? self::sanitize_id( $input['dev_scope_id'] ) : '';
+		$output['dev_public_key']     = isset( $input['dev_public_key'] ) ? self::sanitize_key_value( $input['dev_public_key'] ) : '';
+		$output['product_id']         = isset( $input['product_id'] ) ? self::sanitize_id( $input['product_id'] ) : '';
+		$output['public_key']         = isset( $input['public_key'] ) ? self::sanitize_key_value( $input['public_key'] ) : '';
+		$output['affiliate_terms_id'] = isset( $input['affiliate_terms_id'] ) ? self::sanitize_id( $input['affiliate_terms_id'] ) : '';
 
 		// Secret Keys nur überschreiben, wenn ein neuer Wert eingegeben wurde,
 		// damit die maskierten Felder beim Speichern nicht versehentlich geleert werden.
 		if ( isset( $input['secret_key'] ) && '' !== trim( $input['secret_key'] ) ) {
-			$output['secret_key'] = sanitize_text_field( $input['secret_key'] );
+			$output['secret_key'] = self::sanitize_key_value( $input['secret_key'] );
 		} else {
 			$output['secret_key'] = $existing['secret_key'];
 		}
 
 		if ( isset( $input['dev_secret_key'] ) && '' !== trim( $input['dev_secret_key'] ) ) {
-			$output['dev_secret_key'] = sanitize_text_field( $input['dev_secret_key'] );
+			$output['dev_secret_key'] = self::sanitize_key_value( $input['dev_secret_key'] );
 		} else {
 			$output['dev_secret_key'] = $existing['dev_secret_key'];
 		}
