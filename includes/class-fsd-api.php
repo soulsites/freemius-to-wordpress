@@ -183,6 +183,21 @@ class FSD_Api {
 	}
 
 	/**
+	 * Abweichung der Serveruhr gegenüber Freemius in Sekunden (positiv = Server
+	 * geht nach). Freemius lehnt Signaturen mit falschem Date-Header ab.
+	 *
+	 * @return int|null null, wenn kein Date-Header ermittelbar ist.
+	 */
+	public function get_clock_skew() {
+		$response = wp_remote_head( self::API_BASE . '/v1/ping.json', array( 'timeout' => 10 ) );
+		if ( is_wp_error( $response ) ) {
+			return null;
+		}
+		$remote = strtotime( (string) wp_remote_retrieve_header( $response, 'date' ) );
+		return $remote ? $remote - time() : null;
+	}
+
+	/**
 	 * Ruft die Produktdaten ab – dient primär als Verbindungstest.
 	 *
 	 * @return array|WP_Error

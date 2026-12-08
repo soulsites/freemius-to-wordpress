@@ -110,6 +110,7 @@
 
 .fsd-test-result {
 	margin-left: 8px;
+	white-space: pre-line;
 	font-size: 13px;
 	vertical-align: middle;
 }
