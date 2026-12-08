@@ -71,7 +71,7 @@ Der Endpoint akzeptiert ausschließlich POST-Anfragen. Ein direkter Aufruf der W
 * Neu: Die kostenlose Variante einer Freemius-Version wird per Klick nach trunk/ übertragen und als tags/<version> veröffentlicht. „Stable tag“ wird vorher geprüft.
 * Neu: readme.txt direkt im Admin bearbeiten (trunk + aktueller Stable-Tag, ohne neue Version) und Assets (Banner, Icons, Screenshots) hochladen oder löschen.
 * Fix: API-Keys und Secrets werden nicht mehr mit sanitize_text_field() gespeichert. Sonderzeichen wie „<“ oder „%ab“ im Freemius-Secret wurden dadurch verändert, was zu „Invalid Authorization header“ führte. Secret Key danach einmal neu eintragen.
-* Neu: Verbindungstest nennt bei HTTP 401 die typischen Ursachen und die Serverzeit.
+* Neu: Verbindungstest diagnostiziert bei HTTP 401 automatisch die Uhrzeitabweichung zu Freemius und zeigt die Keys maskiert (Präfix, Länge).
 * Sicherheit: Das SVN-Passwort wird verschlüsselt gespeichert und nur über stdin an svn übergeben. Die Arbeitskopie liegt in einem per .htaccess gesperrten Ordner unter uploads/.
 
 = 1.12.0 =

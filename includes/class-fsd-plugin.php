@@ -341,6 +341,42 @@ class FSD_Plugin {
 		}
 	}
 
+	/**
+	 * Diagnose für "Invalid Authorization header": Uhrzeitabweichung zum
+	 * Freemius-Server und maskierte Key-Merkmale (Präfix, Länge).
+	 */
+	private function auth_diagnosis( FSD_Api $api, $public_key, $secret_key ) {
+		$lines = array();
+		$skew  = $api->get_clock_skew();
+
+		if ( null === $skew ) {
+			$lines[] = __( 'Uhrzeit: Abgleich mit Freemius nicht möglich.', 'freemius-dashboard' );
+		} elseif ( abs( $skew ) > 300 ) {
+			/* translators: %d: Sekunden */
+			$lines[] = sprintf( __( 'Uhrzeit: Die Serveruhr weicht um %d Sekunden von Freemius ab – das ist die Ursache. Bitte den Hoster bitten, die Serverzeit (NTP) zu korrigieren.', 'freemius-dashboard' ), $skew );
+		} else {
+			/* translators: %d: Sekunden */
+			$lines[] = sprintf( __( 'Uhrzeit: OK (Abweichung %d s).', 'freemius-dashboard' ), $skew );
+		}
+
+		$lines[] = sprintf( 'Public Key: %s', self::mask_key( $public_key, 'pk_' ) );
+		$lines[] = sprintf( 'Secret Key: %s', self::mask_key( $secret_key, 'sk_' ) );
+		$lines[] = __( 'Public und Secret müssen aus demselben Schlüsselpaar unter Produkt-Einstellungen → Keys stammen. Secret im Zweifel neu kopieren und speichern.', 'freemius-dashboard' );
+
+		return implode( "\n", $lines );
+	}
+
+	/** Zeigt nur Präfix, letzte 2 Zeichen und Länge – nie den Key selbst. */
+	private static function mask_key( $key, $prefix ) {
+		$key = (string) $key;
+		if ( '' === $key ) {
+			return __( 'leer', 'freemius-dashboard' );
+		}
+		$warn = 0 === strpos( $key, $prefix ) ? '' : ' ⚠ ' . sprintf( /* translators: %s: Präfix */ __( 'beginnt nicht mit „%s“', 'freemius-dashboard' ), $prefix );
+		/* translators: 1: Anfang, 2: Ende, 3: Länge */
+		return sprintf( __( '%1$s…%2$s (%3$d Zeichen)', 'freemius-dashboard' ), substr( $key, 0, 3 ), substr( $key, -2 ), strlen( $key ) ) . $warn;
+	}
+
 	public function ajax_test_connection() {
 		check_ajax_referer( 'fsd_test_connection', 'nonce' );
 
@@ -373,11 +409,7 @@ class FSD_Plugin {
 		if ( is_wp_error( $product ) ) {
 			$message = $product->get_error_message();
 			if ( 401 === (int) ( $product->get_error_data()['status'] ?? 0 ) ) {
-				$message .= ' ' . sprintf(
-					/* translators: %s: Serverzeit UTC */
-					__( '– Prüfen: Produkt-Keys (nicht Developer-Keys) zur Produkt-ID? Secret Key neu eingetragen und gespeichert? Serverzeit korrekt (jetzt: %s UTC)?', 'freemius-dashboard' ),
-					gmdate( 'Y-m-d H:i:s' )
-				);
+				$message .= "\n" . $this->auth_diagnosis( $api, $public_key, $secret_key );
 			}
 			wp_send_json_error( array( 'message' => $message ) );
 		}
