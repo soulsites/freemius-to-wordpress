@@ -40,6 +40,9 @@ class FSD_Plugin {
 	/** @var FSD_Coupons */
 	private $coupons;
 
+	/** @var FSD_WPOrg */
+	private $wporg;
+
 	/** @var FSD_Affiliate_Signup */
 	private $affiliate_signup;
 
@@ -65,6 +68,8 @@ class FSD_Plugin {
 		$this->elementor->register();
 		$this->affiliate_signup = new FSD_Affiliate_Signup();
 		$this->coupons          = new FSD_Coupons();
+		$this->wporg            = new FSD_WPOrg();
+		$this->wporg->hooks();
 
 		add_action( 'admin_menu', array( $this, 'register_menu' ) );
 		add_action( 'admin_init', array( $this->settings, 'register' ) );
@@ -144,6 +149,15 @@ class FSD_Plugin {
 			$capability,
 			FSD_Coupons::PAGE_SLUG,
 			array( $this->coupons, 'render' )
+		);
+
+		$this->page_hooks['wporg'] = add_submenu_page(
+			FSD_Dashboard::PAGE_SLUG,
+			__( 'wordpress.org', 'freemius-dashboard' ),
+			__( 'wordpress.org', 'freemius-dashboard' ),
+			$capability,
+			FSD_WPOrg::PAGE_SLUG,
+			array( $this->wporg, 'render' )
 		);
 
 		$this->page_hooks['emails'] = add_submenu_page(
@@ -278,14 +292,16 @@ class FSD_Plugin {
 		$emails_hook     = $this->page_hooks['emails'] ?? '';
 		$brevo_hook      = $this->page_hooks['brevo'] ?? '';
 		$coupons_hook    = $this->page_hooks['coupons'] ?? '';
+		$wporg_hook      = $this->page_hooks['wporg'] ?? '';
 		$current_page    = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$is_dashboard    = $dashboard_hook === $hook || FSD_Dashboard::PAGE_SLUG === $current_page;
 		$is_settings     = $settings_hook === $hook || FSD_Settings::PAGE_SLUG === $current_page;
 		$is_brevo        = $brevo_hook === $hook || FSD_Brevo::PAGE_SLUG === $current_page;
 		$is_coupons      = $coupons_hook === $hook || FSD_Coupons::PAGE_SLUG === $current_page;
+		$is_wporg        = $wporg_hook === $hook || FSD_WPOrg::PAGE_SLUG === $current_page;
 
-		if ( ! in_array( $hook, array( $dashboard_hook, $settings_hook, $affiliates_hook, $emails_hook, $brevo_hook, $coupons_hook ), true )
-			&& ! in_array( $current_page, array( FSD_Dashboard::PAGE_SLUG, FSD_Settings::PAGE_SLUG, FSD_Affiliates::PAGE_SLUG, FSD_Email_Settings::PAGE_SLUG, FSD_Brevo::PAGE_SLUG, FSD_Coupons::PAGE_SLUG ), true ) ) {
+		if ( ! in_array( $hook, array( $dashboard_hook, $settings_hook, $affiliates_hook, $emails_hook, $brevo_hook, $coupons_hook, $wporg_hook ), true )
+			&& ! in_array( $current_page, array( FSD_Dashboard::PAGE_SLUG, FSD_Settings::PAGE_SLUG, FSD_Affiliates::PAGE_SLUG, FSD_Email_Settings::PAGE_SLUG, FSD_Brevo::PAGE_SLUG, FSD_Coupons::PAGE_SLUG, FSD_WPOrg::PAGE_SLUG ), true ) ) {
 			return;
 		}
 
@@ -302,6 +318,10 @@ class FSD_Plugin {
 
 		if ( $is_coupons ) {
 			$this->coupons->enqueue_script();
+		}
+
+		if ( $is_wporg ) {
+			$this->wporg->enqueue_script();
 		}
 
 		if ( $is_settings ) {

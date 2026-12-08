@@ -458,4 +458,90 @@ class FSD_Api {
 		$path = $this->product_path( sprintf( 'coupons/%d.json', (int) $coupon_id ) );
 		return $this->request( $path, 'DELETE' );
 	}
+
+	/**
+	 * Lädt die deployten Versionen (Tags) des Produkts, neueste zuerst.
+	 *
+	 * @return array|WP_Error Liste von Tag-Objekten (id, version, created, release_mode, has_free …).
+	 */
+	public function get_tags() {
+		$data = $this->request( $this->product_path( 'tags.json' ), 'GET', array( 'count' => self::PAGE_SIZE ) );
+		if ( is_wp_error( $data ) ) {
+			return $data;
+		}
+
+		$tags = isset( $data->tags ) && is_array( $data->tags ) ? $data->tags : array();
+		usort(
+			$tags,
+			static function ( $a, $b ) {
+				return version_compare( (string) ( $b->version ?? '0' ), (string) ( $a->version ?? '0' ) );
+			}
+		);
+
+		return $tags;
+	}
+
+	/**
+	 * Lädt das ZIP einer Version herunter (standardmäßig die kostenlose Variante).
+	 * Freemius antwortet entweder direkt mit dem ZIP oder leitet auf einen
+	 * signierten Storage-Link um. Der Redirect wird bewusst ohne den
+	 * Freemius-Authorization-Header verfolgt, sonst lehnt der Storage ab.
+	 *
+	 * @param int    $tag_id     Freemius-Tag-ID.
+	 * @param string $target     Absoluter Zielpfad der ZIP-Datei.
+	 * @param bool   $is_premium true = Premium-ZIP, false = Free-ZIP.
+	 * @return true|WP_Error
+	 */
+	public function download_tag_zip( $tag_id, $target, $is_premium = false ) {
+		if ( ! $this->is_configured() ) {
+			return new WP_Error( 'fsd_not_configured', __( 'Freemius-API-Zugangsdaten sind nicht vollständig hinterlegt.', 'freemius-dashboard' ) );
+		}
+
+		$path     = $this->product_path( sprintf( 'tags/%d.zip', (int) $tag_id ) );
+		$url      = add_query_arg( 'is_premium', $is_premium ? 'true' : 'false', self::API_BASE . $path );
+		$response = wp_remote_get(
+			$url,
+			array(
+				'headers'     => $this->build_auth_headers( $path, 'GET', '' ),
+				'timeout'     => 120,
+				'redirection' => 0,
+				'stream'      => true,
+				'filename'    => $target,
+			)
+		);
+
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		$code = (int) wp_remote_retrieve_response_code( $response );
+
+		if ( $code >= 300 && $code < 400 ) {
+			$location = (string) wp_remote_retrieve_header( $response, 'location' );
+			if ( '' === $location ) {
+				return new WP_Error( 'fsd_download_failed', __( 'Freemius hat ohne Ziel-URL umgeleitet.', 'freemius-dashboard' ) );
+			}
+			$response = wp_remote_get(
+				$location,
+				array(
+					'timeout'  => 120,
+					'stream'   => true,
+					'filename' => $target,
+				)
+			);
+			if ( is_wp_error( $response ) ) {
+				return $response;
+			}
+			$code = (int) wp_remote_retrieve_response_code( $response );
+		}
+
+		if ( 200 !== $code || ! file_exists( $target ) || filesize( $target ) < 100 ) {
+			$body = file_exists( $target ) ? (string) file_get_contents( $target, false, null, 0, 500 ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			$data = json_decode( $body );
+			$msg  = isset( $data->error->message ) ? $data->error->message : sprintf( /* translators: %d: HTTP status code */ __( 'ZIP-Download fehlgeschlagen (HTTP %d).', 'freemius-dashboard' ), $code );
+			return new WP_Error( 'fsd_download_failed', $msg . ' (' . $path . ')' );
+		}
+
+		return true;
+	}
 }
