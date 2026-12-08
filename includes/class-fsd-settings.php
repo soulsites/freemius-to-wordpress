@@ -211,6 +211,15 @@ class FSD_Settings {
 	 *   "Invalid Authorization header" ablehnen).
 	 */
 	private static function migrate( $settings ) {
+		// Bis 1.12 hat sanitize_text_field() ein "<" im Secret als "&lt;"
+		// gespeichert (Key wird 3 Zeichen länger, Signatur ungültig). Freemius-Keys
+		// enthalten nie ein "&", daher lässt sich das verlustfrei zurückwandeln.
+		foreach ( array( 'secret_key', 'dev_secret_key', 'public_key', 'dev_public_key' ) as $key ) {
+			if ( ! empty( $settings[ $key ] ) && false !== strpos( $settings[ $key ], '&lt;' ) ) {
+				$settings[ $key ] = str_replace( '&lt;', '<', $settings[ $key ] );
+			}
+		}
+
 		// Noch ältere Migration (< 1.1.0): "developer_id" war der feste Name.
 		if ( empty( $settings['scope_id'] ) && ! empty( $settings['developer_id'] ) ) {
 			$settings['scope_id']  = $settings['developer_id'];
